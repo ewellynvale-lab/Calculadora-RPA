@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculadora RPA</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="wrap">
+      <h1>RPS – Recibo de Pagamento de Serviços</h1>
+      <p class="subtitle">(Município de São Paulo)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Entrada de Dados</h2>
+      <form id="rpaForm" onsubmit="event.preventDefault(); calcular();">
+        <div class="grid">
+          <div>
+            <label for="valorServico">Valor do Serviço (R$)</label>
+            <input type="number" id="valorServico" inputmode="decimal" placeholder="0,00" required />
+          </div>
+          <div>
+            <label for="reembolso">Reembolso (R$)</label>
+            <input type="number" id="reembolso" inputmode="decimal" placeholder="0,00" value="0" />
+            <small class="muted">Total de proventos = Valor do serviço − Reembolso</small>
+          </div>
+          <div>
+            <label for="aliquotaISS">Alíquota ISS (%)</label>
+            <input type="number" id="aliquotaISS" step="0.01" value="2" />
+            <small class="muted">% de acordo com o Município</small>
+          </div>
+          <div>
+            <label for="dependentes">Dependentes</label>
+            <input type="number" id="dependentes" value="0" min="0" />
+          </div>
+        </div>
+        <div class="btns">
+          <button type="submit" class="btn primary">Calcular</button>
+          <button type="button" class="btn secondary" onclick="limpar()">Limpar</button>
+          <button type="button" class="btn outline" onclick="window.print()">Exportar PDF</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" id="resultado" hidden>
+      <h2>Resultado</h2>
+      <div class="grid-2">
+        <div>
+          <ul class="list">
+            <li><strong>Total de Proventos:</strong> R$ <span id="totProventos">0,00</span></li>
+            <li><strong>Base de Cálculo do INSS (11%):</strong> R$ <span id="baseINSS">0,00</span></li>
+            <li><strong>INSS (11%):</strong> R$ <span id="inss">0,00</span></li>
+            <li><strong>ISS:</strong> R$ <span id="iss">0,00</span></li>
+            <li><strong>IR devido:</strong> R$ <span id="ir">0,00</span></li>
+            <li class="muted"><strong>Total de Descontos:</strong> R$ <span id="totDescontos">0,00</span></li>
+            <li><strong>Líquido a Receber:</strong> R$ <span id="liquido">0,00</span></li>
+          </ul>
+        </div>
+        <div>
+          <details class="details">
+            <summary>Memória de cálculo do IR (detalhado)</summary>
+            <div class="memoria">
+              <h3>IR 2025</h3>
+              <p><strong>Base IR 2025 Final:</strong> R$ <span id="baseIR2025">0,00</span></p>
+              <p><strong>Método utilizado:</strong> <span id="metodo2025">—</span></p>
+              <ul>
+                <li>Descontos legais: Base = R$ <span id="baseLegal">0,00</span></li>
+                <li>Simplificado: Base = R$ <span id="baseSimplif">0,00</span> (Desc: R$ <span id="irSimplificado">0,00</span>)</li>
+              </ul>
+              <p><strong>IR 2025 (bruto):</strong> R$ <span id="ir2025">0,00</span></p>
+
+              <h3>IR 2026 (Índice e Redutor)</h3>
+              <p><strong>Base IR 2026:</strong> R$ <span id="baseIR2026">0,00</span></p>
+              <p><strong>Cálculo do Redutor:</strong> <span id="calcRedutor2026">—</span></p>
+              <p><strong>Resultado do Redutor:</strong> R$ <span id="redutor2026">0,00</span></p>
+
+              <hr />
+              <p><strong>Regra de escolha Final:</strong> <span id="regraDecisao">---</span></p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Tabelas do IR utilizadas</h2>
+      <div class="tables">
+        <div>
+          <h3>Tabela IR 2025</h3>
+          <table class="table">
+            <thead>
+              <tr><th>De (R$)</th><th>Até (R$)</th><th>Alíquota</th><th>Dedução (R$)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>0,01</td><td>2.428,80</td><td>0%</td><td>0,00</td></tr>
+              <tr><td>2.428,81</td><td>2.826,65</td><td>7,5%</td><td>182,16</td></tr>
+              <tr><td>2.826,66</td><td>3.751,05</td><td>15%</td><td>394,16</td></tr>
+              <tr><td>3.751,06</td><td>4.664,68</td><td>22,5%</td><td>675,49</td></tr>
+              <tr><td>4.664,69</td><td>Acima</td><td>27,5%</td><td>908,73</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3>Tabela IR 2026</h3>
+          <table class="table">
+            <thead>
+              <tr><th>De (R$)</th><th>Até (R$)</th><th>Índice</th><th>Redutor (R$)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>0,01</td><td>5.000,00</td><td>0</td><td>312,89</td></tr>
+              <tr><td>5.000,01</td><td>7.350,00</td><td>0,133145</td><td>978,62</td></tr>
+              <tr><td>7.350,01</td><td>Acima</td><td>0</td><td>0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="recibo" class="recibo">
+      <div class="recibo-header">RPS – RECIBO DE PAGAMENTO DE SERVIÇOS (MUNICÍPIO DE SÃO PAULO)</div>
+      <div class="recibo-body">
+        <div class="recibo-grid">
+          <div>
+            <h4>DADOS DA CONTRATANTE</h4>
+            <div><strong>Nome/Razão Social:</strong> <span id="rcContratante">—</span></div>
+            <div><strong>CNPJ:</strong> <span id="rcCNPJ">—</span></div>
+            <div><strong>Endereço:</strong> <span id="rcEndContratante">—</span></div>
+          </div>
+          <div>
+            <h4>DADOS DA CONTRATADA (AUTÔNOMO)</h4>
+            <div><strong>Nome:</strong> <span id="rcAutonomo">—</span></div>
+            <div><strong>CPF:</strong> <span id="rcCPF">—</span></div>
+            <div><strong>Endereço:</strong> <span id="rcEndAutonomo">—</span></div>
+          </div>
+        </div>
+        <hr/>
+        <div class="recibo-grid">
+          <div>
+            <h4>DESCRIÇÃO DO SERVIÇO</h4>
+            <div><strong>Serviço:</strong> <span id="rcServico">—</span></div>
+            <div><strong>Local:</strong> <span id="rcLocal">—</span></div>
+          </div>
+          <div>
+            <h4>BASE DE CÁLCULO</h4>
+            <div>Valor dos Serviços Prestados: R$ <span id="rcValorServico">0,00</span></div>
+            <div>Reembolso: R$ <span id="rcReembolso">0,00</span></div>
+            <div><strong>Valor Total (Proventos):</strong> R$ <span id="rcProventos">0,00</span></div>
+          </div>
+        </div>
+        <hr/>
+        <div class="recibo-grid">
+          <div>
+            <h4>CALCULO DO INSS</h4>
+            <div>Base de Cálculo: R$ <span id="rcBaseINSS">0,00</span></div>
+            <div>Alíquota: 11%</div>
+            <div><strong>Valor a Recolher:</strong> R$ <span id="rcINSS">0,00</span></div>
+          </div>
+          <div>
+            <h4>CALCULO DO ISS</h4>
+            <div>Base de Cálculo: R$ <span id="rcBaseISS">0,00</span></div>
+            <div>Alíquota (município): <span id="rcAliqISS">0%</span></div>
+            <div><strong>Valor a Recolher:</strong> R$ <span id="rcISS">0,00</span></div>
+          </div>
+        </div>
+        <hr/>
+        <div class="recibo-grid">
+          <div>
+            <h4>CALCULO DO IRPF</h4>
+            <div><strong>IR 2025:</strong> R$ <span id="rcIR2025">0,00</span> (<span id="rcMetodo2025">—</span>)</div>
+            <div><strong>Redutor 2026:</strong> R$ <span id="rcRedutor2026">0,00</span></div>
+            <div><strong>IR Final Retido:</strong> R$ <span id="rcIR">0,00</span></div>
+          </div>
+          <div>
+            <h4>RESUMO FINANCEIRO</h4>
+            <div>Proventos: R$ <span id="rcBaseDesc">0,00</span></div>
+            <div>Total Descontos: R$ <span id="rcTotDescontos">0,00</span></div>
+            <div><strong>Valor Líquido a Receber:</strong> R$ <span id="rcLiquido">0,00</span></div>
+          </div>
+        </div>
+        <hr/>
+        <div class="recibo-footer">
+          <div>Local: <span id="rcLocal2">—</span></div>
+          <div>Data: <span id="rcData">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Dados do Recibo (para PDF)</h2>
+      <div class="grid">
+        <div><label>Contratante</label><input id="fContratante" placeholder="Nome ou Razão Social"/></div>
+        <div><label>CNPJ</label><input id="fCNPJ" placeholder="00.000.000/0000-00"/></div>
+        <div><label>Endereço Contratante</label><input id="fEndContratante" placeholder="Rua, número, bairro, cidade - UF"/></div>
+        <div><label>Autônomo</label><input id="fAutonomo" placeholder="Nome completo"/></div>
+        <div><label>CPF</label><input id="fCPF" placeholder="000.000.000-00"/></div>
+        <div><label>Endereço Autônomo</label><input id="fEndAutonomo" placeholder="Rua, número, bairro, cidade - UF"/></div>
+        <div><label>Descrição do Serviço</label><input id="fServico" placeholder="Ex.: Prestação de serviços de tradução"/></div>
+        <div><label>Local</label><input id="fLocal" placeholder="Cidade, UF"/></div>
+        <div><label>Data</label><input id="fData" type="date"/></div>
+      </div>
+      <small class="muted">Esses campos são opcionais e usados apenas na emissão do PDF.</small>
+    </section>
+  </main>
+
+  <footer class="footer">Feito com 💙 e 💚 para facilitar o cálculo de RPA</footer>
+  <script src="script.js"></script>
+</body>
+</html>
